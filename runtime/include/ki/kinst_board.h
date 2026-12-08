@@ -60,6 +60,11 @@ public:
 
     // Inputs (active low, all released = 0xffffffff), see kinst.cpp ports.
     uint32_t p1 = 0xffffffff, p2 = 0xffffffff, dsw = 0xffffffff;
+    // The cabinet's volume buttons, read with the DCS status at 0x10000090:
+    // bit 2 volume up, bit 3 volume down (active low). The game sets the DCS
+    // volume from them and keeps it with its settings on the disk.
+    static constexpr uint32_t kVolumeUp = 0x4, kVolumeDown = 0x8;
+    uint32_t volume_buttons = 0xffffffff;
 
     // The disk as the game has written it, and which sectors it wrote (settings,
     // high scores), so a player can keep them between sessions.

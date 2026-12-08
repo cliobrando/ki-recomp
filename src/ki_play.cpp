@@ -37,6 +37,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -668,6 +669,11 @@ int main(int argc, char** argv) {
             if (pad && SDL_GameControllerGetAttached(pad) && player < 2) (player++ == 0 ? p1 : p2) &= ~ki::pad::pressed(pad, pad_actions);
         board.p1 = p1;
         board.p2 = p2;
+        // KI_VOLUME_UP=seconds: hold the cabinet's volume-up button that long once the
+        // game runs, so it sets its own volume to the top and the system volume rules.
+        static const long vol_up_frames = std::getenv("KI_VOLUME_UP") ? 60 * std::atol(std::getenv("KI_VOLUME_UP")) : 0;
+        board.volume_buttons = (frame >= 300 && frame < 300 + static_cast<uint64_t>(vol_up_frames))
+                                   ? ~ki::KinstBoard::kVolumeUp : 0xffffffffu;
         // Quit on handhelds without a keyboard: Select (Back) + Start held for half a
         // second on any pad, handled like the window's close button (high scores saved).
         static int quit_hold = 0;
@@ -686,6 +692,33 @@ int main(int argc, char** argv) {
         if (dcs) {
             static std::vector<int16_t> pcm;
             dcs->take_samples(pcm);
+            // KI_GAIN=dB (0 or less): KI at its top volume peaks at full scale, so a
+            // system stage that raises quiet games would push it into its limiter.
+            static const float gain = std::pow(10.0f, std::min(0.0f, std::getenv("KI_GAIN") ? float(std::atof(std::getenv("KI_GAIN"))) : 0.0f) / 20);
+            if (gain < 1.0f)
+                for (int16_t& v : pcm) v = static_cast<int16_t>(std::lround(v * gain));
+            // KI_AUDIO_STATS: peak, rms and samples at full scale, once a second.
+            static const bool audio_stats = std::getenv("KI_AUDIO_STATS") != nullptr;
+            if (audio_stats) {
+                static int peak = 0, full = 0, ticks = 0;
+                static double sq = 0;
+                static size_t n = 0;
+                for (int16_t v : pcm) {
+                    int a = v < 0 ? -v : v;
+                    peak = std::max(peak, a);
+                    full += a >= 32767;
+                    sq += double(v) * v;
+                }
+                n += pcm.size();
+                if (++ticks == 60) {
+                    std::fprintf(stderr, "[audio] peak %5d (%5.1f dBFS) rms %5.1f dBFS full-scale %d\n", peak,
+                                 20 * std::log10(std::max(peak, 1) / 32768.0),
+                                 10 * std::log10(std::max(sq / std::max<size_t>(n, 1), 1.0) / (32768.0 * 32768.0)), full);
+                    peak = full = ticks = 0;
+                    sq = 0;
+                    n = 0;
+                }
+            }
             // Drop audio in turbo mode, or if the queue backs up past 200 ms.
             if (audio && !turbo && SDL_GetQueuedAudioSize(audio) < 31250 * 2 / 5)
                 SDL_QueueAudio(audio, pcm.data(), static_cast<Uint32>(pcm.size() * sizeof(int16_t)));

@@ -159,9 +159,10 @@ uint32_t KinstBoard::reg32_read(Context& c, uint32_t a) {
     switch (a) {
         case 0x10000080: return p1;
         case 0x10000088: return p2;
-        case 0x10000090:  // VOLUME: bit 1 = DCS input latch empty (active high), others released
-            if (!dcs) return 0xffffffff;
-            return dcs->input_empty_at(c.cycles / kCyclesPerDspCycle) ? 0xffffffff : 0xfffffffd;
+        case 0x10000090:  // VOLUME: bit 1 = DCS input latch empty (active high), bits 2-3 volume up/down
+            if (!dcs) return volume_buttons | 2u;
+            return (dcs->input_empty_at(c.cycles / kCyclesPerDspCycle) ? 0xffffffff : 0xfffffffd) &
+                   (volume_buttons | 2u);
         case 0x10000098: return 0xffffffff;        // UNUSED
         case 0x100000a0: return dsw;
         case 0x10000170: return ide_read(8, false);  // CS1 reg 6: alternate status
