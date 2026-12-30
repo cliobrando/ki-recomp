@@ -203,7 +203,16 @@ void KinstBoard::reg32_write(Context& c, uint32_t a, uint32_t data, uint32_t mas
             ++stats.sound_writes;
             if (dcs && !(prev & 2) && (sound_control_ & 2)) {
                 dcs->sync(c.cycles / kCyclesPerDspCycle);
-                dcs->data_w(static_cast<uint16_t>(sound_data_));
+                // The volume goes out as the bytes 55 aa V ~V. With top_volume the sound
+                // board always gets the highest, whatever the game's own setting is.
+                uint16_t cmd = static_cast<uint16_t>(sound_data_);
+                switch (volume_byte_) {
+                    case 0: volume_byte_ = cmd == 0x55; break;
+                    case 1: volume_byte_ = cmd == 0xaa ? 2 : cmd == 0x55; break;
+                    case 2: volume_byte_ = 3; if (top_volume) cmd = 0xff; break;
+                    case 3: volume_byte_ = 0; if (top_volume) cmd = 0x00; break;
+                }
+                dcs->data_w(cmd);
             }
             return;
         }

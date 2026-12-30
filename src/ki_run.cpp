@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
     auto t0 = std::chrono::steady_clock::now();
     board.on_vblank = [&](ki::Context& ctx, uint64_t frame) {
         board_frame = frame + 1;
+        board.top_volume = std::getenv("KI_TOP_VOLUME") != nullptr;
         if (frame == call_log_from) ctx.call_log = &call_log;
         if (log_sprites && frame == log_sprites) {
             std::printf("sprites drawn in frame %llu: hdr(v1) [h0 h2 h4 h6] x(s7) y(t8) sx(t1) sy(t3) t4 s2 mode(s6) a0 a3 s4 s5 gp s8\n",

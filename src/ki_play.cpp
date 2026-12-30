@@ -669,6 +669,9 @@ int main(int argc, char** argv) {
             if (pad && SDL_GameControllerGetAttached(pad) && player < 2) (player++ == 0 ? p1 : p2) &= ~ki::pad::pressed(pad, pad_actions);
         board.p1 = p1;
         board.p2 = p2;
+        // KI_TOP_VOLUME: always the highest volume, so the system volume rules.
+        static const bool top_volume = std::getenv("KI_TOP_VOLUME") != nullptr;
+        board.top_volume = top_volume;
         // KI_VOLUME_UP=seconds: hold the cabinet's volume-up button that long once the
         // game runs, so it sets its own volume to the top and the system volume rules.
         static const long vol_up_frames = std::getenv("KI_VOLUME_UP") ? 60 * std::atol(std::getenv("KI_VOLUME_UP")) : 0;

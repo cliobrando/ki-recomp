@@ -65,6 +65,7 @@ public:
     // volume from them and keeps it with its settings on the disk.
     static constexpr uint32_t kVolumeUp = 0x4, kVolumeDown = 0x8;
     uint32_t volume_buttons = 0xffffffff;
+    bool top_volume = false;  // send the sound board the highest volume, without the game's volume screen
 
     // The disk as the game has written it, and which sectors it wrote (settings,
     // high scores), so a player can keep them between sessions.
@@ -101,6 +102,7 @@ private:
     uint64_t frame_ = 0, next_vblank_ = kVblankStart, phase_ = 0;
     bool trace_vram_ = std::getenv("KI_TRACE_VRAM") != nullptr;
     uint32_t vram_control_ = 0, sound_control_ = 0, sound_data_ = 0, sound_reset_ = 0;
+    int volume_byte_ = 0;  // place in the volume command (55 aa V ~V)
 
     uint8_t err_ = 0, features_ = 0, nsect_ = 0, sector_ = 0, lcyl_ = 0, hcyl_ = 0, select_ = 0;
     uint8_t status_ = 0, devctrl_ = 0;
